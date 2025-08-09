@@ -27,6 +27,7 @@
 - [x] tRPC scaffolding
 - [x] Inngest installed for background jobs
 - [x] CodeRabbit enabled for PRs
+- [x] Model providers wiring (OpenAI~~/Anthropic/Grok~~) with safe fallbacks
 
 ---
 
@@ -81,7 +82,6 @@
 ---
 
 ## 🧠 AI Features
-- [ ] Model providers wiring (OpenAI/Anthropic/Grok) with safe fallbacks
 - [ ] Credit system: per-request metering; hard/soft limits
 - [ ] Prompt-to-component: sandboxed eval via E2B
 - [ ] Rate limiting + abuse detection
