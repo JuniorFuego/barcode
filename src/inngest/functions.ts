@@ -1,14 +1,21 @@
+import { openai, createAgent } from "@inngest/agent-kit";
 import { inngest } from "./client";
 
 export const helloWorld = inngest.createFunction(
   { id: "hello-world" },
   { event: "test/hello.world" },
-  async ({ event, step }) => {
-    // Imagine this is a transcript step 
-    await step.sleep("wait-a-moment", "10s");
+  async ({ event }) => {
+    const summarizer  = createAgent({
+        name: "code-agent",
+        system: "You are an expert next.js developer. You write the best react code whcih is readable and maintainable. You write simple Next.js & React snippets",
+        model: openai({model: "gpt-4o"}),
+    });
 
-    // Imagine this is a summary 
-    await step.sleep("wait-a-moment", "5s");
-    return { message: `Hello ${event.data.email}!` };
+    const output = await summarizer.run(
+        `Write the following snippet: ${event.data.value}`,
+    );
+    
+    return (output); 
+
   },
 );
