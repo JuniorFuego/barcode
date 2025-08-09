@@ -27,7 +27,7 @@
 - [x] tRPC scaffolding
 - [x] Inngest installed for background jobs
 - [x] CodeRabbit enabled for PRs
-- [x] Model providers wiring (OpenAI~~/Anthropic/Grok~~) with safe fallbacks
+- [x] Model providers wiring (OpenAI/~~Anthropic/Grok~~) with safe fallbacks
 
 ---
 
