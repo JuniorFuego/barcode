@@ -1,19 +1,6 @@
-sequenceDiagram
-    participant User
-    participant Frontend (page.tsx)
-    participant API (trpc/routers/_app.ts)
-    participant Inngest Function (functions.ts)
-    participant AI Agent (@inngest/agent-kit)
-
-    User->>Frontend (page.tsx): Enter input and click submit
-    Frontend (page.tsx)->>API (trpc/routers/_app.ts): invoke({ value })
-    API (trpc/routers/_app.ts)->>Inngest Function (functions.ts): Trigger with { value }
-    Inngest Function (functions.ts)->>AI Agent (@inngest/agent-kit): Run agent with prompt using value
-    AI Agent (@inngest/agent-kit)-->>Inngest Function (functions.ts): Return generated code
-    Inngest Function (functions.ts)-->>API (trpc/routers/_app.ts): Respond with agent output
-    API (trpc/routers/_app.ts)-->>Frontend (page.tsx): Return result
-    Frontend (page.tsx)-->>User: Display generated code
-
+<p align="center">
+  <img src="./assets/logo.png" alt="BARCODE Logo" width="200"/>
+</p>
 
 ## Getting Started
 
