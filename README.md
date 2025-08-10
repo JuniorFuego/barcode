@@ -52,9 +52,9 @@
 ---
 
 ## 🔗 Web3 Integration (Base network)
-- [ ] Choose wallet stack: **wagmi v2 + viem + RainbowKit**
-- [ ] Chain config: **Base Sepolia** (testnet) + Base mainnet
-- [ ] Wallet connect UI (connect/disconnect, network switch)
+- [x] Choose wallet stack: **wagmi v2 + viem + RainbowKit**
+- [x] Chain config: **Base Sepolia** (testnet) + Base mainnet
+- [x] Wallet connect UI (connect/disconnect, network switch)
 - [ ] Server-safe verification (SIWE or Wagmi message-verify) → map to app user
 - [ ] Prisma schema: `wallets`, `onchain_sessions`, `transactions`
 - [ ] tRPC procedures for nonce, sign-in, address linking
