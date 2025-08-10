@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/logo.png" alt="BARCODE Logo" width="200"/>
+  <img src="./public/logo.png" alt="BARCODE Logo" width="200"/>
 </p>
 
 ## Getting Started
