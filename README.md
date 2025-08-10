@@ -8,7 +8,7 @@
 # 📋 Project To-Do List
 
 ## 🚀 Stack (current & planned)
-- **Next.js 15** + **React 19**
+- **Next.js** + **React**
 - **Tailwind v4** + **shadcn/ui**
 - **tRPC** for full-stack type safety
 - **Prisma** + **Neon (PostgreSQL)**
