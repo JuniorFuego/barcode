@@ -34,11 +34,11 @@
 ---
 
 ## 🛠 In Progress
-- [ ] Inngest: wire up first background job (e.g., async model run + status polling)
+- [x] Inngest: wire up first background job (e.g., async model run + status polling)
 - [ ] Live project preview URLs
 - [ ] Prompt-to-component/app generator MVP
 - [ ] Preview + code-explorer toggle polish
-- [ ] E2B + Docker sandbox base images
+- [x] E2B + Docker sandbox base images
 
 ---
 
