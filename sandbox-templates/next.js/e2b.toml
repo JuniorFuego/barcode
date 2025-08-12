@@ -1,0 +1,17 @@
+# This is a config for E2B sandbox template.
+# You can use template ID (zvknou8if1x2i84kbp81) or template name (bar-code-nextjs-test-2) to create a sandbox:
+
+# Python SDK
+# from e2b import Sandbox, AsyncSandbox
+# sandbox = Sandbox("bar-code-nextjs-test-2") # Sync sandbox
+# sandbox = await AsyncSandbox.create("bar-code-nextjs-test-2") # Async sandbox
+
+# JS SDK
+# import { Sandbox } from 'e2b'
+# const sandbox = await Sandbox.create('bar-code-nextjs-test-2')
+
+team_id = "d94e9401-4348-455e-b420-b2a0d1c5218e"
+start_cmd = "/compile_page.sh"
+dockerfile = "e2b.Dockerfile"
+template_name = "bar-code-nextjs-test-2"
+template_id = "zvknou8if1x2i84kbp81"
