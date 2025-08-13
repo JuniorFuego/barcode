@@ -1,15 +1,22 @@
-import { publicProcedure, router } from '../init';
+import { publicProcedure, protectedProcedure, createTRPCRouter } from '../init';
 import { z } from 'zod';
 import { SiweMessage } from 'siwe';
-import { db } from '@/lib/db';
+import { prisma } from '@/lib/db';
 import crypto from 'crypto';
 
-export const authRouter = router({
+export const authRouter = createTRPCRouter({
+  getSession: publicProcedure.query(async ({ ctx }) => {
+    // Return user info if session exists, else null
+    if (!ctx.session || !ctx.user) {
+      return { user: null, session: null };
+    }
+    return { user: ctx.user, session: ctx.session };
+  }),
   getChallenge: publicProcedure.query(async () => {
     const nonce = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
 
-    const newNonce = await db.nonce.create({
+    const newNonce = await prisma.nonce.create({
       data: {
         nonce,
         expiresAt,
@@ -33,9 +40,10 @@ export const authRouter = router({
 
         const { data: fields } = await siweMessage.verify({
           signature: signature as `0x${string}`,
+          domain: process.env.NEXT_PUBLIC_APP_DOMAIN || 'localhost:3000',
         });
 
-        const nonce = await db.nonce.findUnique({
+        const nonce = await prisma.nonce.findUnique({
           where: { nonce: fields.nonce },
         });
 
@@ -44,10 +52,10 @@ export const authRouter = router({
         }
 
         // Invalidate nonce after use
-        await db.nonce.delete({ where: { id: nonce.id } });
+        await prisma.nonce.delete({ where: { id: nonce.id } });
 
         // Find or create user
-        const user = await db.user.upsert({
+        const user = await prisma.user.upsert({
           where: { walletAddress: fields.address },
           update: {},
           create: { walletAddress: fields.address },
@@ -59,7 +67,7 @@ export const authRouter = router({
           Date.now() + 7 * 24 * 60 * 60 * 1000 // 7 days
         );
 
-        const session = await db.session.create({
+        const session = await prisma.session.create({
           data: {
             sessionToken,
             userId: user.id,
@@ -69,16 +77,24 @@ export const authRouter = router({
 
         return { sessionToken: session.sessionToken };
       } catch (error) {
-        console.error(error);
+        if (error instanceof Error) {
+          console.error('Signature verification error:', error.message);
+          if (error.message.includes('Invalid or expired nonce')) {
+            throw new Error('Invalid or expired nonce.');
+          }
+        }
         throw new Error('Signature verification failed.');
       }
     }),
   
-  signOut: publicProcedure
+  signOut: protectedProcedure
     .input(z.object({ sessionToken: z.string() }))
-    .mutation(async ({ input }) => {
-      await db.session.deleteMany({
-        where: { sessionToken: input.sessionToken },
+    .mutation(async ({ input, ctx }) => {
+      await prisma.session.deleteMany({
+        where: {
+          sessionToken: input.sessionToken,
+          userId: ctx.user.id // Ensure user can only delete their own sessions
+        },
       });
       return { ok: true };
     }),

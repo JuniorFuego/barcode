@@ -1,10 +1,10 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { useTRPC } from "@/trpc/client";
+import { trpc } from "@/trpc/client";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { ConnectWallet } from "@/components/ui/connect-wallet";
 import { WalletInfo } from "@/components/ui/wallet-info";
@@ -13,15 +13,16 @@ import { parseEther } from "viem";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const Page = () => {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const [value, setValue] = useState("");
   const { address } = useAccount();
-  const trpc = useTRPC();
 
-  const invoke = useMutation(trpc.invoke.mutationOptions({
+  const invoke = trpc.invoke.useMutation({
     onSuccess: () => {
       toast.success("Background work started");
     },
-  }));
+  });
 
   const { mutate: createTransaction } = trpc.transaction.create.useMutation({
     onSuccess: (data) => {
@@ -36,33 +37,38 @@ const Page = () => {
     },
   });
 
-  const { sendTransaction, isPending } = useSendTransaction({
-    onSuccess: (hash) => {
-      if (!address) return;
-      createTransaction({
-        hash,
-        fromAddress: address,
-        toAddress: address, // Sending to self for testing
-        value: "0",
-      });
-    },
-    onError: (error) => {
-      toast.error("Transaction failed", {
-        description: error.message,
-      });
-    },
-  });
+  const { sendTransaction, isPending } = useSendTransaction();
 
   const handleSendTestTransaction = () => {
     if (!address) {
       toast.error("Please connect your wallet first.");
       return;
     }
-    sendTransaction({
-      to: address,
-      value: parseEther("0"), // Sending 0 ETH
-    });
+    sendTransaction(
+      {
+        to: address,
+        value: parseEther("0"), // Sending 0 ETH
+      },
+      {
+        onSuccess: (hash) => {
+          if (!address) return;
+          createTransaction({
+            hash,
+            fromAddress: address,
+            toAddress: address, // Sending to self for testing
+            value: "0",
+          });
+        },
+        onError: (error) => {
+          toast.error("Transaction failed", {
+            description: error.message,
+          });
+        },
+      }
+    );
   };
+
+  if (!mounted) return null;
 
   return (
     <div className="p-4 max-w-7xl mx-auto space-y-6">
@@ -118,14 +124,21 @@ const Page = () => {
   );
 };
 
+type Transaction = {
+  id: string;
+  hash: string;
+  toAddress: string;
+  status: 'SUCCESS' | 'FAILED' | 'PENDING';
+};
+
 const TransactionList = () => {
-  const trpc = useTRPC();
-  const { data: transactions, isLoading } = trpc.transaction.listByUser.useQuery(
-    undefined,
-    {
-      refetchInterval: 5000, // Poll every 5 seconds
-    }
-  );
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const { data: transactions, isLoading } = trpc.transaction.listByUser.useQuery(undefined, {
+    refetchInterval: 5000, // Poll every 5 seconds
+  });
+
+  if (!mounted) return null;
 
   if (isLoading) {
     return <p>Loading transaction history...</p>;
@@ -142,21 +155,21 @@ const TransactionList = () => {
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          {transactions.map((tx) => (
+            {transactions.map((tx: Transaction) => (
             <div key={tx.id} className="flex justify-between items-center border-b pb-2">
               <div>
-                <p className="font-mono text-sm break-all">{tx.hash}</p>
-                <p className="text-xs text-muted-foreground">To: {tx.toAddress}</p>
+              <p className="font-mono text-sm break-all">{tx.hash}</p>
+              <p className="text-xs text-muted-foreground">To: {tx.toAddress}</p>
               </div>
               <p className={`text-sm font-medium ${
-                tx.status === 'SUCCESS' ? 'text-green-500' :
-                tx.status === 'FAILED' ? 'text-red-500' :
-                'text-yellow-500'
+              tx.status === 'SUCCESS' ? 'text-green-500' :
+              tx.status === 'FAILED' ? 'text-red-500' :
+              'text-yellow-500'
               }`}>
-                {tx.status}
+              {tx.status}
               </p>
             </div>
-          ))}
+            ))}
         </div>
       </CardContent>
     </Card>

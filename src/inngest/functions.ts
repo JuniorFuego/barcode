@@ -1,12 +1,11 @@
 import { openai, createAgent } from "@inngest/agent-kit";
 import { inngest } from "./client";
 import { Sandbox } from "@e2b/code-interpreter";
-import { stepsSchemas } from "inngest/api/schema";
 import { getSandbox } from "./utils";
-import { db } from "@/lib/db";
-import { config } from "@/lib/wagmi";
-import { getPublicClient } from "wagmi/actions";
-import { TransactionStatus } from "@prisma/client";
+import { prisma } from "@/lib/db";
+import { createPublicClient, http } from 'viem';
+import { mainnet } from 'viem/chains'; // or import the appropriate chain
+import { TransactionStatus } from "@/generated/prisma/client";
  
 export const helloWorld = inngest.createFunction(
   { id: "hello-world" },
@@ -46,29 +45,39 @@ export const monitorTransaction = inngest.createFunction(
       hash: `0x${string}`;
     };
 
-    const publicClient = getPublicClient(config);
+    const publicClient = createPublicClient({
+      chain: mainnet, // Use the appropriate chain
+      transport: http(),
+    });
 
     if (!publicClient) {
       throw new Error("Public client not available");
     }
 
     try {
-      await step.run("wait-for-transaction", async () => {
-        const receipt = await publicClient.waitForTransactionReceipt({ hash });
+      const receipt = await step.run("wait-for-transaction", async () => {
+        const receipt = await publicClient.waitForTransactionReceipt({ 
+          hash,
+          timeout: 60_000, // 60 seconds timeout
+          retryCount: 3,
+          retryDelay: 2_000, // 2 seconds between retries
+        });
         return receipt;
       });
 
-      await step.run("update-db-success", async () => {
-        await db.transaction.update({
+      const status = receipt.status === 'success' ? TransactionStatus.SUCCESS : TransactionStatus.FAILED;
+
+      await step.run("update-db-status", async () => {
+        await prisma.transaction.update({
           where: { id: transactionId },
-          data: { status: TransactionStatus.SUCCESS },
+          data: { status },
         });
       });
 
-      return { status: "SUCCESS" };
-    } catch (e) {
+      return { status: status === TransactionStatus.SUCCESS ? "SUCCESS" : "FAILED" };
+    } catch {
       await step.run("update-db-failed", async () => {
-        await db.transaction.update({
+        await prisma.transaction.update({
           where: { id: transactionId },
           data: { status: TransactionStatus.FAILED },
         });
