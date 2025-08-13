@@ -55,10 +55,10 @@
 - [x] Choose wallet stack: **wagmi v2 + viem + RainbowKit**
 - [x] Chain config: **Base Sepolia** (testnet) + Base mainnet
 - [x] Wallet connect UI (connect/disconnect, network switch)
-- [ ] Server-safe verification (SIWE or Wagmi message-verify) → map to app user
-- [ ] Prisma schema: `wallets`, `onchain_sessions`, `transactions`
-- [ ] tRPC procedures for nonce, sign-in, address linking
-- [ ] Transaction service: viem client, gas/error handling, retries via Inngest
+- [x] Server-safe verification (SIWE or Wagmi message-verify) → map to app user
+- [x] Prisma schema: `wallets`, `onchain_sessions`, `transactions`
+- [x] tRPC procedures for nonce, sign-in, address linking
+- [x] Transaction service: viem client, gas/error handling, retries via Inngest
 
 ---
 
@@ -76,9 +76,9 @@
 ---
 
 ## 📦 Data & API
-- [ ] Finalize Prisma schema for auth, credits, usage, web3
+- [x] Finalize Prisma schema for auth, credits, usage, web3
 - [ ] DB migrations + seeding
-- [ ] tRPC routers: auth, usage, billing, contracts, jobs
+- [x] tRPC routers: auth, usage, billing, contracts, jobs
 - [ ] Zod types shared across web/app/worker
 
 ---
