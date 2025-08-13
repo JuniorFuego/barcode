@@ -16,7 +16,7 @@ export function WalletInfo() {
 
   // Session state is now managed by the server via httpOnly cookies for better security.
   // Use tRPC to check session state.
-  const { data: sessionData, refetch: refetchSession, isLoading: sessionLoading } = trpc.auth.getSession?.useQuery?.() ?? { data: null, refetch: () => {}, isLoading: false };
+  const { data: sessionData, refetch: refetchSession, isLoading: sessionLoading } = trpc.auth.getSession.useQuery();
   const isSignedIn = !!sessionData?.user;
 
 
@@ -66,11 +66,7 @@ export function WalletInfo() {
   };
 
   const handleSignOut = () => {
-    if (!sessionData?.user?.sessionToken) {
-      toast.error('No session token found.');
-      return;
-    }
-    signOutMutation.mutate({ sessionToken: sessionData.user.sessionToken });
+    signOutMutation.mutate();
   };
 
   if (!isConnected || !address) {

@@ -57,7 +57,7 @@ enum TransactionStatus {
 
 model Transaction {
   id          Int               @id @default(autoincrement())
-  hash        String            @unique
+  hash        String
   fromAddress String
   toAddress   String
   value       String // Storing as string to handle large numbers
@@ -66,6 +66,8 @@ model Transaction {
   user        User              @relation(fields: [userId], references: [id])
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
-}
+  chainId     Int
 
-@@index([userId, createdAt])
+  @@index([userId, createdAt])
+  @@unique([hash, chainId])
+}

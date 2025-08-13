@@ -5,7 +5,7 @@ import { getSandbox } from "./utils";
 import { prisma } from "@/lib/db";
 import { createPublicClient, http } from 'viem';
 import { mainnet } from 'viem/chains'; // or import the appropriate chain
-import { TransactionStatus } from "@/generated/prisma/client";
+import { TransactionStatus } from "@/generated/prisma";
  
 export const helloWorld = inngest.createFunction(
   { id: "hello-world" },
@@ -45,9 +45,25 @@ export const monitorTransaction = inngest.createFunction(
       hash: `0x${string}`;
     };
 
+
+    const { chainId } = event.data as { chainId: number };
+    // Resolve RPC URL from env map or lookup by chainId
+    const rpcUrl = process.env[`RPC_HTTP_${chainId}`];
+    if (!rpcUrl) {
+      throw new Error(`Missing RPC URL for chainId=${chainId}`);
+    }
     const publicClient = createPublicClient({
-      chain: mainnet, // Use the appropriate chain
-      transport: http(),
+      // Dynamically construct a minimal Chain object; for full typing, map chainId → viem Chain
+      chain: {
+        id: chainId,
+        name: `chain-${chainId}`,
+        nativeCurrency: { name: 'ETH', symbol: 'ETH', decimals: 18 },
+        rpcUrls: {
+          default: { http: [rpcUrl] },
+          public:  { http: [rpcUrl] },
+        },
+      } as import('viem').Chain,
+      transport: http(rpcUrl),
     });
 
     if (!publicClient) {
@@ -56,13 +72,23 @@ export const monitorTransaction = inngest.createFunction(
 
     try {
       const receipt = await step.run("wait-for-transaction", async () => {
-        const receipt = await publicClient.waitForTransactionReceipt({ 
-          hash,
-          timeout: 60_000, // 60 seconds timeout
-          retryCount: 3,
-          retryDelay: 2_000, // 2 seconds between retries
-        });
-        return receipt;
+        const maxAttempts = 3;
+        const delayMs = 2_000;
+        let lastErr: unknown;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          try {
+            return await publicClient.waitForTransactionReceipt({
+              hash,
+              timeout: 60_000,
+            });
+          } catch (err) {
+            lastErr = err;
+            if (attempt < maxAttempts) {
+              await new Promise((r) => setTimeout(r, delayMs));
+            }
+          }
+        }
+        throw lastErr;
       });
 
       const status = receipt.status === 'success' ? TransactionStatus.SUCCESS : TransactionStatus.FAILED;

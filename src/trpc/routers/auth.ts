@@ -40,7 +40,10 @@ export const authRouter = createTRPCRouter({
 
         const { data: fields } = await siweMessage.verify({
           signature: signature as `0x${string}`,
-          domain: process.env.NEXT_PUBLIC_APP_DOMAIN || 'localhost:3000',
+          domain:
+            process.env.NODE_ENV === 'production'
+              ? process.env.NEXT_PUBLIC_APP_DOMAIN!
+              : (process.env.NEXT_PUBLIC_APP_DOMAIN || 'localhost:3000'),
         });
 
         const nonce = await prisma.nonce.findUnique({
@@ -88,11 +91,11 @@ export const authRouter = createTRPCRouter({
     }),
   
   signOut: protectedProcedure
-    .input(z.object({ sessionToken: z.string() }))
-    .mutation(async ({ input, ctx }) => {
+    .mutation(async ({ ctx }) => {
+      if (!ctx.session) throw new Error('No session found');
       await prisma.session.deleteMany({
         where: {
-          sessionToken: input.sessionToken,
+          sessionToken: ctx.session.sessionToken,
           userId: ctx.user.id // Ensure user can only delete their own sessions
         },
       });
