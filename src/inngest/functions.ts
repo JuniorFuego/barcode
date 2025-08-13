@@ -3,6 +3,10 @@ import { inngest } from "./client";
 import { Sandbox } from "@e2b/code-interpreter";
 import { stepsSchemas } from "inngest/api/schema";
 import { getSandbox } from "./utils";
+import { db } from "@/lib/db";
+import { config } from "@/lib/wagmi";
+import { getPublicClient } from "wagmi/actions";
+import { TransactionStatus } from "@prisma/client";
  
 export const helloWorld = inngest.createFunction(
   { id: "hello-world" },
@@ -31,4 +35,46 @@ export const helloWorld = inngest.createFunction(
     return { output, sandboxUrl }; 
 
   },
+);
+
+export const monitorTransaction = inngest.createFunction(
+  { id: "monitor-transaction" },
+  { event: "transaction.submitted" },
+  async ({ event, step }) => {
+    const { transactionId, hash } = event.data as {
+      transactionId: number;
+      hash: `0x${string}`;
+    };
+
+    const publicClient = getPublicClient(config);
+
+    if (!publicClient) {
+      throw new Error("Public client not available");
+    }
+
+    try {
+      await step.run("wait-for-transaction", async () => {
+        const receipt = await publicClient.waitForTransactionReceipt({ hash });
+        return receipt;
+      });
+
+      await step.run("update-db-success", async () => {
+        await db.transaction.update({
+          where: { id: transactionId },
+          data: { status: TransactionStatus.SUCCESS },
+        });
+      });
+
+      return { status: "SUCCESS" };
+    } catch (e) {
+      await step.run("update-db-failed", async () => {
+        await db.transaction.update({
+          where: { id: transactionId },
+          data: { status: TransactionStatus.FAILED },
+        });
+      });
+      
+      return { status: "FAILED" };
+    }
+  }
 );

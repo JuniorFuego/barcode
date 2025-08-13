@@ -15,10 +15,13 @@ datasource db {
 }
 
 model User {
-  id        Int     @id @default(autoincrement())
-  email     String   @unique
-  name      String?
-  posts     Post[]
+  id            Int     @id @default(autoincrement())
+  email         String? @unique
+  name          String?
+  walletAddress String? @unique
+  posts         Post[]
+  sessions      Session[]
+  transactions  Transaction[]
 }
 
 model Post {
@@ -28,4 +31,39 @@ model Post {
   published Boolean @default(false)
   authorId  Int
   author    User    @relation(fields: [authorId], references: [id])
+}
+
+model Nonce {
+  id        Int      @id @default(autoincrement())
+  nonce     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Session {
+  id           Int      @id @default(autoincrement())
+  sessionToken String   @unique
+  userId       Int
+  expiresAt    DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+}
+
+enum TransactionStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+model Transaction {
+  id          Int               @id @default(autoincrement())
+  hash        String            @unique
+  fromAddress String
+  toAddress   String
+  value       String // Storing as string to handle large numbers
+  status      TransactionStatus @default(PENDING)
+  userId      Int
+  user        User              @relation(fields: [userId], references: [id])
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
 }
