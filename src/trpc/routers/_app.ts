@@ -1,13 +1,9 @@
 import { z } from 'zod';
-import { publicProcedure, createTRPCRouter } from '../init';
+import { baseProcedure, createTRPCRouter } from '../init';
 import { inngest } from '@/inngest/client';
-import { authRouter } from './auth';
-import { transactionRouter } from './transaction';
 
 export const appRouter = createTRPCRouter({
-  auth: authRouter,
-  transaction: transactionRouter,
-  invoke: publicProcedure
+  invoke: baseProcedure
     .input(
       z.object({
         value: z.string(),
@@ -24,7 +20,7 @@ export const appRouter = createTRPCRouter({
       return { ok: "success" }
     }),
 
-  createAI: publicProcedure
+  createAI: baseProcedure
     .input(
       z.object({
         text: z.string(),
